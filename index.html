@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Finflow — Personal Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-mark">FF</span>
+      <span class="logo-text">Finflow</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 20 20"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><rect x="11" y="11" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a href="#" class="nav-item" data-page="transactions">
+        <svg viewBox="0 0 20 20"><path d="M4 6h12M4 10h12M4 14h7" stroke-linecap="round"/></svg>
+        Transactions
+      </a>
+      <a href="#" class="nav-item" data-page="budgets">
+        <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l3 3" stroke-linecap="round"/></svg>
+        Budgets
+      </a>
+      <a href="#" class="nav-item" data-page="goals">
+        <svg viewBox="0 0 20 20"><path d="M10 2l2.4 4.9 5.6.8-4 3.9.9 5.4L10 14.5l-4.9 2.5.9-5.4-4-3.9 5.6-.8z"/></svg>
+        Goals
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="month-selector">
+        <label>Viewing</label>
+        <select id="globalMonth"></select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="main-area">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="sidebar-toggle" id="sidebarToggle">
+        <span></span><span></span><span></span>
+      </button>
+      <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      <div class="topbar-actions">
+        <button class="btn-export" id="exportBtn">↓ Export CSV</button>
+        <button class="btn-add" id="addTxnBtn">+ Add Transaction</button>
+      </div>
+    </header>
+
+    <!-- ── PAGES ── -->
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+
+      <!-- KPI row -->
+      <div class="kpi-row">
+        <div class="kpi-card" id="kpi-income">
+          <span class="kpi-label">Income</span>
+          <span class="kpi-value" id="kv-income">—</span>
+          <span class="kpi-delta" id="kd-income"></span>
+        </div>
+        <div class="kpi-card" id="kpi-expense">
+          <span class="kpi-label">Expenses</span>
+          <span class="kpi-value" id="kv-expense">—</span>
+          <span class="kpi-delta" id="kd-expense"></span>
+        </div>
+        <div class="kpi-card" id="kpi-savings">
+          <span class="kpi-label">Net Savings</span>
+          <span class="kpi-value" id="kv-savings">—</span>
+          <span class="kpi-delta" id="kd-rate"></span>
+        </div>
+        <div class="kpi-card kpi-accent" id="kpi-rate">
+          <span class="kpi-label">Savings Rate</span>
+          <span class="kpi-value" id="kv-rate">—</span>
+          <div class="rate-bar-wrap"><div class="rate-bar" id="rateBar"></div></div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-row">
+        <div class="chart-card chart-wide">
+          <div class="chart-header">
+            <span class="chart-title">Income vs Expenses</span>
+            <span class="chart-sub">Last 12 months</span>
+          </div>
+          <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Spending by Category</span>
+            <span class="chart-sub" id="catMonthLabel"></span>
+          </div>
+          <div class="chart-wrap chart-donut"><canvas id="categoryChart"></canvas></div>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+
+      <!-- Daily spending + recent txns -->
+      <div class="bottom-row">
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Daily Spending</span>
+            <span class="chart-sub" id="dailyMonthLabel"></span>
+          </div>
+          <div class="chart-wrap chart-daily"><canvas id="dailyChart"></canvas></div>
+        </div>
+        <div class="chart-card recent-card">
+          <div class="chart-header">
+            <span class="chart-title">Recent Transactions</span>
+            <a href="#" class="view-all" data-page="transactions">View all →</a>
+          </div>
+          <div class="recent-list" id="recentList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS PAGE -->
+    <div class="page" id="page-transactions">
+      <div class="txn-controls">
+        <input type="text" class="txn-search" id="txnSearch" placeholder="Search transactions…"/>
+        <select class="txn-filter" id="txnTypeFilter">
+          <option value="">All types</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+        <select class="txn-filter" id="txnCatFilter">
+          <option value="">All categories</option>
+        </select>
+      </div>
+      <div class="txn-table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Date</th><th>Description</th><th>Category</th>
+              <th>Type</th><th class="text-right">Amount</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="txnBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BUDGETS PAGE -->
+    <div class="page" id="page-budgets">
+      <div class="budget-intro">
+        <p class="budget-note">Set monthly spending limits per category. Green = on track, red = over budget.</p>
+        <button class="btn-add" id="addBudgetBtn">+ Set Budget</button>
+      </div>
+      <div class="budget-grid" id="budgetGrid"></div>
+    </div>
+
+    <!-- GOALS PAGE -->
+    <div class="page" id="page-goals">
+      <div class="goals-header">
+        <p class="budget-note">Track your savings goals and milestones.</p>
+        <button class="btn-add" id="addGoalBtn">+ New Goal</button>
+      </div>
+      <div class="goals-grid" id="goalsGrid"></div>
+    </div>
+
+  </main><!-- /main-area -->
+
+
+  <!-- ── MODALS ── -->
+
+  <!-- Add Transaction Modal -->
+  <div class="modal-overlay" id="txnModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Transaction</h3>
+        <button class="modal-close" onclick="closeModal('txnModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row two">
+          <div class="form-group">
+            <label>Type</label>
+            <select id="f-type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" id="f-amount" placeholder="0.00" step="0.01" min="0.01"/>
+          </div>
+        </div>
+        <div class="form-row two">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="f-category">
+              <optgroup label="Expense">
+                <option>Food</option><option>Transport</option><option>Housing</option>
+                <option>Entertainment</option><option>Health</option>
+                <option>Shopping</option><option>Utilities</option><option>Education</option>
+              </optgroup>
+              <optgroup label="Income">
+                <option>Salary</option><option>Freelance</option>
+                <option>Investment</option><option>Gift</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="f-date"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" id="f-desc" placeholder="What was this for?"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('txnModal')">Cancel</button>
+        <button class="btn-primary" id="saveTxnBtn">Save Transaction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Budget Modal -->
+  <div class="modal-overlay" id="budgetModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Set Budget</h3>
+        <button class="modal-close" onclick="closeModal('budgetModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="b-category">
+            <option>Food</option><option>Transport</option><option>Housing</option>
+            <option>Entertainment</option><option>Health</option>
+            <option>Shopping</option><option>Utilities</option><option>Education</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monthly Limit (₹)</label>
+          <input type="number" id="b-amount" placeholder="500" min="1"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('budgetModal')">Cancel</button>
+        <button class="btn-primary" id="saveBudgetBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Goal Modal -->
+  <div class="modal-overlay" id="goalModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="goalModalTitle">New Goal</h3>
+        <button class="modal-close" onclick="closeModal('goalModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row two">
+          <div class="form-group">
+            <label>Icon</label>
+            <input type="text" id="g-icon" placeholder="🎯" maxlength="2"/>
+          </div>
+          <div class="form-group">
+            <label>Goal Name</label>
+            <input type="text" id="g-name" placeholder="Emergency Fund"/>
+          </div>
+        </div>
+        <div class="form-row two">
+          <div class="form-group">
+            <label>Target Amount (₹)</label>
+            <input type="number" id="g-target" placeholder="10000" min="1"/>
+          </div>
+          <div class="form-group">
+            <label>Saved So Far (₹)</label>
+            <input type="number" id="g-saved" placeholder="0" min="0"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Deadline (optional)</label>
+          <input type="date" id="g-deadline"/>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal('goalModal')">Cancel</button>
+        <button class="btn-primary" id="saveGoalBtn">Save Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
