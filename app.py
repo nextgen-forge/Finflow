@@ -366,4 +366,6 @@ if __name__ == "__main__":
     init_db()
     # Keep this ASCII-only for Windows terminals with legacy encodings.
     print("Finance Dashboard API -> http://localhost:5000")
-    app.run(debug=True, port=5000)
+    # For local dev, keep debug on; for hosting platforms use PORT and bind 0.0.0.0.
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=True)
