@@ -14,18 +14,14 @@ A full-stack finance tracker with a Bloomberg Terminal-inspired dark UI.
 ## Project Structure
 
 ```
-finance/
-├── backend/
-│   ├── app.py            ← Flask API (all routes)
-│   ├── requirements.txt
-│   └── finance.db        ← SQLite (auto-created with seed data)
-│
-└── frontend/
-    ├── index.html        ← Main app shell
-    ├── css/
-    │   └── style.css     ← Full dashboard styling
-    └── js/
-        └── app.js        ← Chart.js + API logic
+finance-dashboard/
+├── app.py            ← Flask API (all routes + seeding)
+├── app.js            ← Frontend Logic (Chart.js + API)
+├── index.html        ← Main UI Shell
+├── style.css         ← Premium Dark UI Styles
+├── finance.db        ← SQLite Database (auto-seeded)
+├── requirements.txt  ← Backend dependencies
+└── Procfile          ← Deployment config
 ```
 
 ## Quick Start

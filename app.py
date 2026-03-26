@@ -8,9 +8,14 @@ Run:  pip install -r requirements.txt
 
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
-import sqlite3, os, csv, io
+import sqlite3, os, csv, io, logging
 from datetime import datetime, date, timedelta
 from collections import defaultdict
+import random, math
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
 HERE = os.path.dirname(__file__)
 # In this repo layout, the frontend files live alongside `app.py`.
@@ -67,47 +72,57 @@ def init_db():
     c.close()
 
 def _seed(c):
+    logger.info("Seeding database with sample data...")
     today = date.today()
-    categories_exp = ["Food","Transport","Housing","Entertainment","Health","Shopping","Utilities","Education"]
-    categories_inc = ["Salary","Freelance","Investment","Gift"]
-    import random, math
+    categories_exp = ["Food","Transport","Housing","Entertainment","Health","Shopping","Utilities","Education","Travel","Subscription"]
+    categories_inc = ["Salary","Freelance","Investment","Gift","Bonus"]
     random.seed(42)
     rows = []
-    for m in range(5, -1, -1):
+    
+    # Seed 12 months for better charts
+    for m in range(11, -1, -1):
         ref = date(today.year, today.month, 1) - timedelta(days=m*30)
-        # income
-        rows.append(("income", 3500 + random.randint(-200,200), "Salary",
+        # Periodic income
+        rows.append(("income", 4000 + random.randint(-100,500), "Salary",
                      "Monthly salary", str(ref.replace(day=1)), datetime.now().isoformat()))
-        if random.random() > 0.5:
-            rows.append(("income", random.randint(200,800), "Freelance",
-                         "Freelance project", str(ref.replace(day=random.randint(5,25))), datetime.now().isoformat()))
-        # expenses (8-14 per month)
-        for _ in range(random.randint(8, 14)):
+        
+        if random.random() > 0.4:
+            rows.append(("income", random.randint(300,1200), "Freelance",
+                         "Project payment", str(ref.replace(day=random.randint(5,25))), datetime.now().isoformat()))
+        
+        if m % 3 == 0: # Quarterly bonus
+            rows.append(("income", random.randint(500,1500), "Bonus",
+                         "Quarterly performance bonus", str(ref.replace(day=28)), datetime.now().isoformat()))
+
+        # expenses (12-20 per month for more density)
+        for _ in range(random.randint(12, 20)):
             cat = random.choice(categories_exp)
-            amt = round(random.uniform(10, 400), 2)
+            amt = round(random.uniform(5, 600), 2)
             day = random.randint(1, 28)
             rows.append(("expense", amt, cat, f"{cat} expense",
                          str(ref.replace(day=day)), datetime.now().isoformat()))
+            
     c.executemany(
         "INSERT INTO transactions(type,amount,category,description,date,created_at) VALUES(?,?,?,?,?,?)",
         rows
     )
     # Budgets
-    budgets = [("Food",500,""),("Transport",200,""),("Entertainment",150,""),
-               ("Shopping",300,""),("Utilities",180,""),("Health",200,"")]
+    budgets = [("Food",600,""),("Transport",250,""),("Entertainment",200,""),
+               ("Shopping",400,""),("Utilities",200,""),("Health",150,""),("Travel",300,"")]
     ym = today.strftime("%Y-%m")
     c.executemany("INSERT OR IGNORE INTO budgets(category,amount,month) VALUES(?,?,?)",
                   [(b[0], b[1], ym) for b in budgets])
     # Goals
     goals = [
-        ("Emergency Fund", 10000, 3200, str(date(today.year+1, 6, 1)), "🛡️"),
-        ("Vacation", 2500, 900, str(date(today.year+1, 3, 1)), "✈️"),
-        ("New Laptop", 1500, 1200, str(date(today.year, today.month+2 if today.month<=10 else 12, 1)), "💻"),
+        ("Emergency Fund", 15000, 4500, str(date(today.year+1, 12, 1)), "🛡️"),
+        ("Tokyo Trip", 5000, 1200, str(date(today.year+1, 4, 1)), "⛩️"),
+        ("Custom PC", 2500, 1800, str(date(today.year, today.month+3 if today.month<=9 else 12, 1)), "🖥️"),
     ]
     for g in goals:
         c.execute("INSERT INTO goals(name,target,saved,deadline,icon,created_at) VALUES(?,?,?,?,?,?)",
                   (g[0], g[1], g[2], g[3], g[4], datetime.now().isoformat()))
     c.commit()
+    logger.info("Seeding complete.")
 
 # ── Serve frontend ──────────────────────────────────────────────────────────
 
@@ -144,7 +159,8 @@ def add_transaction():
     try:
         amt = float(d["amount"])
         assert amt > 0
-    except:
+    except Exception as e:
+        logger.error(f"Error adding transaction: {e}")
         return jsonify({"error": "amount must be a positive number"}), 400
 
     c = db()
